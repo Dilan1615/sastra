@@ -1,0 +1,46 @@
+schema: spec-driven
+
+context: |
+  Proyecto: SASTRA, sistema de análisis de seguridad automatizado con SAST y SCA
+  en pipelines CI/CD, más una aplicación web de gestión.
+  Lee openspec/project.md para el problema, alcance, arquitectura y dominio completos.
+
+  Stack: Java 21, Spring Boot 3, Spring Security + JWT, PostgreSQL con Spring Data JPA
+  y Flyway, Jackson, Apache Commons CSV, Apache PDFBox + Bouncy Castle, Docker y
+  docker-compose. Pipeline en GitHub Actions o GitLab CI con Semgrep (SAST) y
+  Trivy o Grype (SCA). Frontend por definir (React, Vue o Thymeleaf).
+
+  Dominio (nombres en español, igual que en docs/modelos/clases.puml):
+  Desarrollador, Autorizacion, Proyecto, Commit, Ejecucion (manual o automática),
+  Escaneo, Herramienta, Hallazgo, Notificacion.
+
+  Reglas que ninguna spec puede contradecir:
+  - Sin autorización vigente (3 meses) sobre una rama autorizada no se ejecuta análisis;
+    el intento se registra con estado BLOQUEADA.
+  - Estados de ejecución: COMPLETADA, COMPLETADA_PARCIAL, FALLIDA, BLOQUEADA.
+  - La autorización guarda el PDF firmado y su hash SHA-256.
+  - Hallazgos se clasifican como VULNERABILIDAD_CONFIRMADA o FALSO_POSITIVO,
+    con revisor y fecha de revisión.
+  - Los análisis manuales usan la misma estructura que los automatizados.
+  - Fuera de alcance: DAST, pruebas de penetración, corrección automática,
+    análisis de infraestructura o de proyectos sin autorización.
+
+  Idioma: la prosa de las specs y documentos va en español.
+
+rules:
+  proposal:
+    - Indicar qué capacidad del dominio afecta (autorizaciones, ejecuciones, hallazgos, exportacion-csv, analisis-manual, notificaciones).
+    - Declarar explícitamente si el cambio toca alguna regla del dominio listada en el contexto.
+    - Mantener el alcance dentro de lo definido en openspec/project.md; marcar como fuera de alcance lo que no esté allí.
+  specs:
+    - Redactar la prosa en español, pero conservar en inglés las palabras clave estructurales que el validador de OpenSpec analiza (Requirement, Scenario, WHEN, THEN, AND, SHALL).
+    - Usar los nombres de entidades y estados del dominio tal como están en docs/modelos/clases.puml.
+    - Cada requisito incluye al menos un escenario del caso normal y uno del caso de error o bloqueo cuando aplique.
+  design:
+    - Justificar cada decisión técnica frente a las alternativas abiertas del stack y proponer un ADR en docs/decisiones/ cuando se resuelva una.
+    - Verificar que el diseño sea coherente con docs/modelos/ y señalar cualquier diagrama que requiera actualización.
+    - Consultar documentación vigente de librerías con la skill context7-mcp antes de asumir APIs.
+  tasks:
+    - Tareas pequeñas, cada una verificable con una prueba o un resultado observable.
+    - Incluir una tarea de actualización de docs/modelos/ cuando cambie el modelo de dominio.
+    - Ordenar las tareas respetando la dependencia autorizaciones, ejecuciones, hallazgos.
