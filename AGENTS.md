@@ -7,7 +7,7 @@ Stack: Java 21 + Spring Boot 3 + PostgreSQL (detalle en `openspec/project.md`, s
 
 1. Lee `openspec/project.md` (problema, alcance, arquitectura, stack, dominio y restricciones).
 2. Revisa `openspec/specs/` para ver los requisitos vigentes.
-3. Los modelos de referencia (clases, casos de uso, actividades) están en `docs/modelos/`. Si tu propuesta los contradice, señálalo en lugar de ignorarlo.
+3. Los modelos de referencia (componentes, dominio y flujos) están en `docs/modelos/arquitectura.md` (Mermaid). Si tu propuesta los contradice, señálalo en lugar de ignorarlo.
 
 ## Flujo de trabajo: spec → código
 
@@ -21,7 +21,7 @@ Stack: Java 21 + Spring Boot 3 + PostgreSQL (detalle en `openspec/project.md`, s
 .agents/skills/   skills (context7-mcp, grill-me, grilling)
 openspec/         requisitos (project.md, specs/, changes/)
 docs/
-  modelos/        diagramas UML como código (.puml) y renders/
+  modelos/        modelo de arquitectura y dominio (arquitectura.md, Mermaid)
   decisiones/     ADRs (0001-stack.md, ...)
   ia/             prompts.md y verificacion.md (protocolo IAGen)
 ```
