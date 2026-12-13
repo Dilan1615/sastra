@@ -28,3 +28,27 @@
 ## Pendiente de validar con el ingeniero
 
 - Si la comparación debe incluir ejecuciones `FALLIDA`/`BLOQUEADA` (hoy excluidas).
+
+## 2026-12-13 — Implementación de `autorizaciones`
+
+| Error detectado | Corrección aplicada |
+|---|---|
+| `ResponseCookie.ResponseCookieBuilder` declarado con tipo `ResponseCookie` y `maxAge(0)` con `int` | tipo de retorno corregido y `maxAge(0L)` |
+| `@ExceptionHandler` de `MaxUploadSizeExceededException` ambiguo con `ResponseEntityExceptionHandler` | se dejó el manejo de Spring MVC y se retiró el método duplicado |
+| Perfil de usuario sin rol pese a la spec | columna `rol` en `desarrollador`, claim `rol` en el JWT y campo en `UsuarioResponse` |
+| El puerto 5432 ya estaba ocupado por otro proyecto local | PostgreSQL de SASTRA en `5433` y API en `8090` |
+| Flyway no aplicaba el esquema en pruebas | Testcontainers con `@ServiceConnection` y PostgreSQL 16 |
+
+## 2026-12-13 — Autorizaciones y frontend
+
+| Error detectado | Corrección aplicada |
+|---|---|
+| Dos registros concurrentes de la misma rama podían pasar la validación | bloqueo `SELECT ... FOR UPDATE` del proyecto + índice único parcial `(proyecto_id, rama) WHERE activa` |
+| Renovar dejaba las ramas antiguas activas y chocaba con el índice | se marcan inactivas antes de validar el nuevo solape y se hace `flush` |
+| Las pruebas de listado no veían el estado `VENCIDA` sin job | evaluación perezosa en listar/obtener además del job diario |
+| nginx enviaba `/api` al puerto 8080 | corregido a `api:8090`; `EXPOSE 8090` en el Dockerfile |
+| El test del formulario mostraba “Vitest cannot read the bytes of a jsdom Blob” | se simula la respuesta de los envíos multipart y MSW cubre el resto de la red |
+| La etiqueta “Ramas cubiertas” coincidía con dos nodos accesibles | la lista usa `aria-label="Ramas seleccionadas"` |
+| Los tests acumulaban DOM entre casos | `cleanup` explícito en `src/test/setup.ts` |
+
+

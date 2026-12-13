@@ -26,3 +26,18 @@
 **Prompt:** “Actulizalo como mermaid, pero agregar informacion y podria cambiar el nombre a uno que representa mas como arquitectura…”
 
 **Resultado:** `RevisionHallazgo` para historial de clasificaciones, PR con autorización en ambas ramas, `Desarrollador` con rol de revisor, modelo unificado en `docs/modelos/arquitectura.md` con vistas de componentes, dominio y flujos.
+
+## 2026-12-13 — Change `autorizaciones`
+
+**Prompt:** “implementa la change apps/api y apps/web”.
+
+**Decisiones aportadas por el ingeniero (previas):** delta de `autorizaciones` solo con refinamientos, PDF firmado en `bytea` de PostgreSQL, autenticación completa con UI, frontend React + Vite + TypeScript y todas las pantallas de los diseños Stitch.
+
+**Resultado:** bootstrap de `apps/api` y `apps/web`, autenticación con JWT y refresh rotativo, migraciones Flyway, ADR 0004/0005/0006 y pruebas de integración con Testcontainers.
+
+## 2026-12-13 — Implementación de `autorizaciones`
+
+**Prompt:** “implementa la change apps/api y apps/web” (continuación).
+
+**Resultado:** dominio de autorizaciones (proyecto, propietario, revisores, ramas, estados y vencimiento), API multipart con PDF en `bytea` y SHA-256, job de vencimiento y eventos; SPA con login, registro, proyectos, listado, detalle, registro, renovación y revocación, con vista de revisor en solo lectura. 23 pruebas de backend y 11 de frontend en verde.
+

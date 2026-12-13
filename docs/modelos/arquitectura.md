@@ -35,6 +35,9 @@ class Desarrollador {
     +int id
     +String nombre
     +String correo
+    +String contrasenaHash
+    +RolDesarrollador rol
+    +boolean activo
     +visualizarHallazgos() List~Hallazgo~
     +clasificarHallazgo(Hallazgo h, ClasificacionHallazgo c) void
     +solicitarCSV(Ejecucion ejecucion) File
@@ -46,13 +49,18 @@ class Autorizacion {
     +Date fecha
     +Date fechaVencimiento
     +EstadoAutorizacion estado
-    +String documentoFirmado
+    +byte[] documentoPdf
     +String hashSha256
-    +List~String~ ramas
     +estaVigente() boolean
-    +autorizaRama(String rama) boolean
-    +renovar(String nuevoDocumento, String nuevoHash) Autorizacion
+    +renovar() void
     +revocar() void
+    +vencer() void
+}
+
+class AutorizacionRama {
+    +int id
+    +String rama
+    +boolean activa
 }
 
 class Notificacion {
@@ -68,7 +76,10 @@ class Proyecto {
     +String nombre
     +String urlRepositorio
     +String tecnologia
+    +Desarrollador propietario
     +agregarRevisor(Desarrollador d) void
+    +esPropietario(Desarrollador d) boolean
+    +esRevisor(Desarrollador d) boolean
 }
 
 class Commit {
@@ -154,6 +165,11 @@ class EstadoAutorizacion {
     RENOVADA
 }
 
+class RolDesarrollador {
+    <<enumeration>>
+    DESARROLLADOR
+}
+
 class EstadoEscaneo {
     <<enumeration>>
     COMPLETADO
@@ -191,11 +207,13 @@ class TipoNotificacion {
 }
 
 %% Proyecto y autorizaciones
-Desarrollador "1" --> "0..*" Autorizacion : posee
+Desarrollador "1" --> "0..*" Autorizacion : registra
 Proyecto "1" --> "0..*" Autorizacion : tiene
-Proyecto "1" --> "1" Desarrollador : propietario
+Proyecto "0..1" --> "1" Desarrollador : propietario
 Proyecto "1" --> "0..*" Desarrollador : revisores
 Proyecto "1" --> "0..*" Commit : tiene
+Autorizacion "1" *-- "1..*" AutorizacionRama : cubre
+Desarrollador ..> RolDesarrollador
 
 %% Ejecuciones
 Commit "1" <-- "0..*" Ejecucion : analiza
@@ -227,10 +245,28 @@ Notificacion ..> TipoNotificacion
 ### Notas del modelo
 
 - El propietario del proyecto es el desarrollador que registra la primera autorización. El rol de revisor es una asignación sobre `Desarrollador`, no un usuario de otro tipo.
+- Cada `Proyecto` tiene como máximo un propietario y puede tener varios revisores (`proyecto_revisor`). El acceso de propietario y revisor se deriva por proyecto; el rol global de la cuenta es `DESARROLLADOR`.
+- `Desarrollador` guarda `contrasenaHash` (BCrypt) y `activo`; la autenticación usa JWT de acceso (15 min) y token de renovación rotativo (7 días) almacenado hasheado.
+- El PDF firmado se guarda en `Autorizacion.documentoPdf` (`bytea`) junto a `hashSha256`; la descarga recalcula el hash y rechaza la entrega si difiere.
 - Pueden coexistir varias autorizaciones `ACTIVA` por proyecto siempre que no solapen ramas.
 - En PR se exigen autorizadas la rama origen y la rama destino.
 - Una ejecución `BLOQUEADA`, o `FALLIDA` antes del primer escaneo, tiene 0 escaneos.
 - `RevisionHallazgo` conserva cada cambio de clasificación; la última revisión es la vigente.
+
+### Transiciones de `Autorizacion`
+
+```mermaid
+stateDiagram-v2
+    [*] --> ACTIVA : registrar
+    ACTIVA --> RENOVADA : renovar (nueva autorización)
+    ACTIVA --> REVOCADA : revocar
+    ACTIVA --> VENCIDA : fechaVencimiento < hoy
+    RENOVADA --> [*]
+    REVOCADA --> [*]
+    VENCIDA --> [*]
+```
+
+Solo `ACTIVA` habilita análisis. Al salir de `ACTIVA` sus `AutorizacionRama` se marcan `activa = false`, lo que libera las ramas para una nueva autorización. Los estados finales no vuelven a `ACTIVA`; una nueva autorización es una fila nueva.
 
 ## 3. Flujo de una ejecución
 

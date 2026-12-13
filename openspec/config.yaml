@@ -8,7 +8,7 @@ context: |
   Stack: Java 21, Spring Boot 3, Spring Security + JWT, PostgreSQL con Spring Data JPA
   y Flyway, Jackson, Apache Commons CSV, Apache PDFBox + Bouncy Castle, Docker y
   docker-compose. Pipeline en GitHub Actions o GitLab CI con Semgrep (SAST) y
-  Trivy o Grype (SCA). Frontend por definir (React, Vue o Thymeleaf).
+  Trivy o Grype (SCA). Frontend: React 19 + Vite + TypeScript (ver ADR 0006).
 
   Dominio (nombres en español, igual que en docs/modelos/arquitectura.md):
   Desarrollador, Autorizacion, Proyecto, Commit, Ejecucion (manual o automática),
@@ -29,7 +29,7 @@ context: |
 
 rules:
   proposal:
-    - Indicar qué capacidad del dominio afecta (autorizaciones, ejecuciones, hallazgos, exportacion-csv, analisis-manual, notificaciones).
+    - Indicar qué capacidad del dominio afecta (autenticacion, autorizaciones, ejecuciones, hallazgos, exportacion-csv, analisis-manual, notificaciones).
     - Declarar explícitamente si el cambio toca alguna regla del dominio listada en el contexto.
     - Mantener el alcance dentro de lo definido en openspec/project.md; marcar como fuera de alcance lo que no esté allí.
   specs:

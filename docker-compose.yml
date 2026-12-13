@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-sastra}
+      POSTGRES_USER: ${DB_USER:-sastra}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-sastra}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sastra} -d ${DB_NAME:-sastra}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./apps/api
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-sastra}
+      DB_USER: ${DB_USER:-sastra}
+      DB_PASSWORD: ${DB_PASSWORD:-sastra}
+      JWT_SECRET: ${JWT_SECRET:-N5ueY88mi4NSVuJqragi8mNg4c4idLfQWqMB7WgDKqHycN+ngg1eBBorlULX5tqQ}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      PORT: 8090
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8090:8090"
+
+  web:
+    build: ./apps/web
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
+
+volumes:
+  pgdata:
