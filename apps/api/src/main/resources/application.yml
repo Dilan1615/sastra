@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: sastra-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/sastra}
+    username: ${DB_USER:sastra}
+    password: ${DB_PASSWORD:sastra}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+
+server:
+  port: ${PORT:8090}
+  error:
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  seed-demo: ${SEED_DEMO:true}
+  jwt:
+    issuer: sastra
+    secret: ${JWT_SECRET:N5ueY88mi4NSVuJqragi8mNg4c4idLfQWqMB7WgDKqHycN+ngg1eBBorlULX5tqQ}
+    access-ttl: PT15M
+    refresh-ttl: P7D
+  auth:
+    cookie-secure: ${COOKIE_SECURE:false}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  pdf:
+    max-bytes: 10485760
