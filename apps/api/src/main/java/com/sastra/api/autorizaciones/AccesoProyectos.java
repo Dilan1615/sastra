@@ -8,7 +8,7 @@ public class AccesoProyectos {
 
     public RolProyecto rol(Proyecto proyecto, Long usuarioId) {
         if (proyecto.getPropietario() == null) {
-            return RolProyecto.DISPONIBLE;
+            throw ApiException.notFound("El proyecto no existe en el flujo vigente");
         }
         if (proyecto.esPropietario(usuarioId)) {
             return RolProyecto.PROPIETARIO;

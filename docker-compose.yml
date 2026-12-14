@@ -24,6 +24,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-N5ueY88mi4NSVuJqragi8mNg4c4idLfQWqMB7WgDKqHycN+ngg1eBBorlULX5tqQ}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      SEED_DEMO: ${SEED_DEMO:-false}
       PORT: 8090
     depends_on:
       postgres:

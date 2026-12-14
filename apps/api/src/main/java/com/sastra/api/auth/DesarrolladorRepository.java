@@ -7,5 +7,7 @@ public interface DesarrolladorRepository extends JpaRepository<Desarrollador, Lo
 
     Optional<Desarrollador> findByCorreoIgnoreCase(String correo);
 
+    Optional<Desarrollador> findFirstByActivoTrueOrderByIdAsc();
+
     boolean existsByCorreoIgnoreCase(String correo);
 }

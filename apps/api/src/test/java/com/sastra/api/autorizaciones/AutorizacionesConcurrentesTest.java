@@ -8,6 +8,7 @@ import com.sastra.api.auth.Desarrollador;
 import com.sastra.api.auth.RegistroRequest;
 import com.sastra.api.error.ApiException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -29,7 +30,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 class AutorizacionesConcurrentesTest {
 
-    private static final LocalDate HOY = LocalDate.now();
+    private static final LocalDate HOY = LocalDate.now(Clock.systemUTC());
 
     @Container
     @ServiceConnection
@@ -55,10 +56,10 @@ class AutorizacionesConcurrentesTest {
         Desarrollador usuario = authService.registrar(
                 new RegistroRequest("Concurrente", "concurrente@example.com", "Secreta123"));
         Proyecto proyecto = proyectoRepository.save(
-                new Proyecto("Concurrente", "https://example.com/concurrente", "Java"));
+                new Proyecto("Concurrente", "https://example.com/concurrente", "Java", usuario));
         DatosAutorizacion datos = new DatosAutorizacion(
                 new DocumentoPdf(pdf("concurrente"), "autorizacion.pdf", "application/pdf"),
-                HOY, List.of("main"), null);
+                List.of("main"));
 
         CountDownLatch listos = new CountDownLatch(2);
         CountDownLatch salida = new CountDownLatch(1);
@@ -90,11 +91,11 @@ class AutorizacionesConcurrentesTest {
         Desarrollador usuario = authService.registrar(
                 new RegistroRequest("Indice", "indice@example.com", "Secreta123"));
         Proyecto proyecto = proyectoRepository.save(
-                new Proyecto("Indice", "https://example.com/indice", "Java"));
+                new Proyecto("Indice", "https://example.com/indice", "Java", usuario));
 
         AutorizacionResponse primera = autorizacionService.registrar(proyecto.getId(), usuario.getId(),
                 new DatosAutorizacion(new DocumentoPdf(pdf("uno"), "uno.pdf", "application/pdf"),
-                        HOY, List.of("main"), null));
+                        List.of("main")));
 
         Autorizacion segunda = autorizacionRepository.save(new Autorizacion(
                 proyectoRepository.findById(proyecto.getId()).orElseThrow(),

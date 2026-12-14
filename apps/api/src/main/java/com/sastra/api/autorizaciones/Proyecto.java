@@ -33,8 +33,8 @@ public class Proyecto {
     @Column(nullable = false, length = 80)
     private String tecnologia;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "propietario_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "propietario_id", nullable = false)
     private Desarrollador propietario;
 
     @ManyToMany
@@ -49,10 +49,11 @@ public class Proyecto {
     protected Proyecto() {
     }
 
-    public Proyecto(String nombre, String urlRepositorio, String tecnologia) {
+    public Proyecto(String nombre, String urlRepositorio, String tecnologia, Desarrollador propietario) {
         this.nombre = nombre;
         this.urlRepositorio = urlRepositorio;
         this.tecnologia = tecnologia;
+        this.propietario = propietario;
     }
 
     public Long getId() {
@@ -75,12 +76,22 @@ public class Proyecto {
         return propietario;
     }
 
-    public void setPropietario(Desarrollador propietario) {
-        this.propietario = propietario;
+    public void actualizar(String nombre, String urlRepositorio, String tecnologia) {
+        this.nombre = nombre;
+        this.urlRepositorio = urlRepositorio;
+        this.tecnologia = tecnologia;
     }
 
     public Set<Desarrollador> getRevisores() {
         return revisores;
+    }
+
+    public void agregarRevisor(Desarrollador revisor) {
+        revisores.add(revisor);
+    }
+
+    public void quitarRevisor(Desarrollador revisor) {
+        revisores.removeIf(actual -> actual.getId().equals(revisor.getId()));
     }
 
     public boolean esRevisor(Long desarrolladorId) {

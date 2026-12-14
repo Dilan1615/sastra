@@ -32,7 +32,7 @@ management:
         include: health
 
 app:
-  seed-demo: ${SEED_DEMO:true}
+  seed-demo: ${SEED_DEMO:false}
   jwt:
     issuer: sastra
     secret: ${JWT_SECRET:N5ueY88mi4NSVuJqragi8mNg4c4idLfQWqMB7WgDKqHycN+ngg1eBBorlULX5tqQ}

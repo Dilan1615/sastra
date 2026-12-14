@@ -101,14 +101,16 @@ class AutorizacionesIntegrationTest {
     private ApplicationEvents events;
 
     @Test
-    void registroValidoAsignaPropietarioYActivaRamas() {
-        Proyecto proyecto = proyecto("Registro válido");
+    void registroValidoActivaRamasSinCambiarPropietario() {
         Desarrollador usuario = usuario("registro@example.com");
+        Proyecto proyecto = proyecto("Registro válido", usuario);
 
         AutorizacionResponse respuesta = autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("registro"), null, "main", "develop"));
+                datos(pdf("registro"), "main", "develop"));
 
         assertThat(respuesta.estado()).isEqualTo(EstadoAutorizacion.ACTIVA);
+        assertThat(respuesta.fecha()).isEqualTo(HOY);
+        assertThat(respuesta.fechaVencimiento()).isEqualTo(HOY.plusMonths(3));
         assertThat(respuesta.ramas()).containsExactlyInAnyOrder("main", "develop");
         assertThat(respuesta.hashSha256()).isEqualTo(Pdf.sha256Hex(pdf("registro")));
         assertThat(respuesta.puedeGestionar()).isTrue();
@@ -121,57 +123,61 @@ class AutorizacionesIntegrationTest {
 
     @Test
     void documentoFaltanteOAlteradoRechazaElRegistro() {
-        Proyecto proyecto = proyecto("Documento");
         Desarrollador usuario = usuario("documento@example.com");
+        Proyecto proyecto = proyecto("Documento", usuario);
 
         DatosAutorizacion vacio = new DatosAutorizacion(
-                new DocumentoPdf(new byte[0], "vacio.pdf", "application/pdf"), HOY, List.of("main"), null);
+                new DocumentoPdf(new byte[0], "vacio.pdf", "application/pdf"), List.of("main"));
         assertThatThrownBy(() -> autorizacionService.registrar(proyecto.getId(), usuario.getId(), vacio))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("PDF firmado");
 
         assertThatThrownBy(() -> autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("alterado"), "0000000000000000000000000000000000000000000000000000000000000000", "main")))
-                .isInstanceOf(ApiException.class)
-                .hasMessageContaining("hash SHA-256");
-
-        assertThatThrownBy(() -> autorizacionService.registrar(proyecto.getId(), usuario.getId(),
                 new DatosAutorizacion(new DocumentoPdf("no soy pdf".getBytes(StandardCharsets.US_ASCII),
-                        "falso.pdf", "application/pdf"), HOY, List.of("main"), null)))
+                        "falso.pdf", "application/pdf"), List.of("main"))))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("firma PDF");
 
         assertThat(autorizacionRepository.countByProyectoId(proyecto.getId())).isZero();
-        assertThat(proyectoRepository.findById(proyecto.getId()).orElseThrow().getPropietario()).isNull();
+        assertThat(proyectoRepository.findById(proyecto.getId()).orElseThrow().getPropietario().getId())
+                .isEqualTo(usuario.getId());
     }
 
     @Test
     void ramaYaCubiertaRechazaElRegistro() {
-        Proyecto proyecto = proyecto("Solape");
         Desarrollador usuario = usuario("solape@example.com");
-        autorizacionService.registrar(proyecto.getId(), usuario.getId(), datos(pdf("uno"), null, "main"));
+        Proyecto proyecto = proyecto("Solape", usuario);
+        autorizacionService.registrar(proyecto.getId(), usuario.getId(), datos(pdf("uno"), "main"));
 
         assertThatThrownBy(() -> autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("dos"), null, "main")))
+                datos(pdf("dos"), "main")))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("main")
                 .hasMessageContaining("cubierta");
 
         assertThat(autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("tres"), null, "release")).ramas()).containsExactly("release");
+                datos(pdf("tres"), "release")).ramas()).containsExactly("release");
     }
 
     @Test
-    void renovacionMarcaLaAnteriorYLiberaYActivaRamas() {
-        Proyecto proyecto = proyecto("Renovación");
+    void renovacionExigeLasMismasRamasYMarcaLaAnterior() {
         Desarrollador usuario = usuario("renovacion@example.com");
+        Proyecto proyecto = proyecto("Renovación", usuario);
         AutorizacionResponse anterior = autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("anterior"), null, "main", "develop"));
+                datos(pdf("anterior"), "main", "develop"));
+
+        assertThatThrownBy(() -> autorizacionService.renovar(proyecto.getId(), anterior.id(),
+                usuario.getId(), datos(pdf("distinta"), "main")))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("mismas ramas");
+        assertThat(autorizacionService.obtener(proyecto.getId(), anterior.id(), usuario.getId()).estado())
+                .isEqualTo(EstadoAutorizacion.ACTIVA);
 
         AutorizacionResponse nueva = autorizacionService.renovar(proyecto.getId(), anterior.id(),
-                usuario.getId(), datos(pdf("nueva"), null, "main", "develop"));
+                usuario.getId(), datos(pdf("nueva"), "main", "develop"));
 
         assertThat(nueva.estado()).isEqualTo(EstadoAutorizacion.ACTIVA);
+        assertThat(nueva.fechaVencimiento()).isEqualTo(HOY.plusMonths(3));
         assertThat(autorizacionService.obtener(proyecto.getId(), anterior.id(), usuario.getId()).estado())
                 .isEqualTo(EstadoAutorizacion.RENOVADA);
         assertThat(ramaRepository.findByAutorizacionIdOrderByRama(anterior.id()))
@@ -179,18 +185,33 @@ class AutorizacionesIntegrationTest {
         assertThat(ramaRepository.findByAutorizacionIdOrderByRama(nueva.id()))
                 .allMatch(AutorizacionRama::isActiva);
         assertThatThrownBy(() -> autorizacionService.renovar(proyecto.getId(), anterior.id(),
-                usuario.getId(), datos(pdf("otra"), null, "main")))
+                usuario.getId(), datos(pdf("otra"), "main", "develop")))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("ACTIVA");
         assertThat(events.stream(AutorizacionRenovada.class).count()).isEqualTo(1);
     }
 
     @Test
+    void renovacionConRamasRepetidasLasNormaliza() {
+        Desarrollador usuario = usuario("repetidas@example.com");
+        Proyecto proyecto = proyecto("Repetidas", usuario);
+        AutorizacionResponse anterior = autorizacionService.registrar(proyecto.getId(), usuario.getId(),
+                datos(pdf("repetidas-uno"), "main", "develop"));
+
+        AutorizacionResponse nueva = autorizacionService.renovar(proyecto.getId(), anterior.id(),
+                usuario.getId(), datos(pdf("repetidas-dos"), "main", "main", " develop ", "develop"));
+
+        assertThat(nueva.ramas()).containsExactlyInAnyOrder("main", "develop");
+        assertThat(ramaRepository.findByAutorizacionIdOrderByRama(nueva.id()))
+                .allMatch(AutorizacionRama::isActiva);
+    }
+
+    @Test
     void revocacionLiberaRamasParaUnaNuevaAutorizacion() {
-        Proyecto proyecto = proyecto("Revocación");
         Desarrollador usuario = usuario("revocacion@example.com");
+        Proyecto proyecto = proyecto("Revocación", usuario);
         AutorizacionResponse autorizacion = autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("revocada"), null, "main"));
+                datos(pdf("revocada"), "main"));
 
         AutorizacionResponse revocada = autorizacionService.revocar(proyecto.getId(), autorizacion.id(),
                 usuario.getId());
@@ -199,21 +220,20 @@ class AutorizacionesIntegrationTest {
         assertThat(ramaRepository.findByAutorizacionIdOrderByRama(autorizacion.id()))
                 .allMatch(rama -> !rama.isActiva());
         assertThat(autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("nueva"), null, "main")).estado()).isEqualTo(EstadoAutorizacion.ACTIVA);
+                datos(pdf("nueva"), "main")).estado()).isEqualTo(EstadoAutorizacion.ACTIVA);
         assertThat(events.stream(AutorizacionRevocada.class).count()).isEqualTo(1);
     }
 
     @Test
     void revisorTieneAccesoDeSoloLecturaYAjenoNoAccede() {
-        Proyecto proyecto = proyecto("Acceso");
         Desarrollador propietario = usuario("propietario@example.com");
+        Proyecto proyecto = proyecto("Acceso", propietario);
         Desarrollador revisor = usuario("revisor@example.com");
         Desarrollador ajeno = usuario("ajeno@example.com");
-        proyecto.setPropietario(propietario);
-        proyecto.getRevisores().add(revisor);
+        proyecto.agregarRevisor(revisor);
         proyectoRepository.saveAndFlush(proyecto);
         AutorizacionResponse autorizacion = autorizacionService.registrar(proyecto.getId(),
-                propietario.getId(), datos(pdf("acceso"), null, "main"));
+                propietario.getId(), datos(pdf("acceso"), "main"));
 
         assertThat(autorizacionService.listar(proyecto.getId(), revisor.getId())).hasSize(1);
         assertThat(autorizacionService.obtener(proyecto.getId(), autorizacion.id(), revisor.getId())
@@ -222,7 +242,7 @@ class AutorizacionesIntegrationTest {
                 .isNotEmpty();
 
         assertThatThrownBy(() -> autorizacionService.registrar(proyecto.getId(), revisor.getId(),
-                datos(pdf("revisor"), null, "release")))
+                datos(pdf("revisor"), "release")))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("solo tiene acceso de lectura");
         assertThatThrownBy(() -> autorizacionService.revocar(proyecto.getId(), autorizacion.id(), revisor.getId()))
@@ -235,10 +255,10 @@ class AutorizacionesIntegrationTest {
 
     @Test
     void descargaVerificadaYDocumentoAlteradoRechazaLaEntrega() {
-        Proyecto proyecto = proyecto("Integridad");
         Desarrollador usuario = usuario("integridad@example.com");
+        Proyecto proyecto = proyecto("Integridad", usuario);
         AutorizacionResponse autorizacion = autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("integridad"), null, "main"));
+                datos(pdf("integridad"), "main"));
 
         assertThat(autorizacionService.documento(proyecto.getId(), autorizacion.id(), usuario.getId()))
                 .isEqualTo(pdf("integridad"));
@@ -255,10 +275,10 @@ class AutorizacionesIntegrationTest {
 
     @Test
     void elVencimientoPerezosoMarcaVencidaYLiberaRamas() {
-        Proyecto proyecto = proyecto("Vencimiento");
         Desarrollador usuario = usuario("vencimiento@example.com");
+        Proyecto proyecto = proyecto("Vencimiento", usuario);
         AutorizacionResponse autorizacion = autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("vence"), null, "main", "develop"));
+                datos(pdf("vence"), "main", "develop"));
 
         jdbcTemplate.update("update autorizacion set fecha_vencimiento = ? where id = ?",
                 HOY.minusDays(1), autorizacion.id());
@@ -271,15 +291,15 @@ class AutorizacionesIntegrationTest {
         assertThat(events.stream(AutorizacionVencida.class).count()).isEqualTo(1);
 
         assertThat(autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("reactivada"), null, "main")).estado()).isEqualTo(EstadoAutorizacion.ACTIVA);
+                datos(pdf("reactivada"), "main")).estado()).isEqualTo(EstadoAutorizacion.ACTIVA);
     }
 
     @Test
     void coberturaEvaluaPushYPullRequest() {
-        Proyecto proyecto = proyecto("Cobertura");
         Desarrollador usuario = usuario("cobertura@example.com");
+        Proyecto proyecto = proyecto("Cobertura", usuario);
         autorizacionService.registrar(proyecto.getId(), usuario.getId(),
-                datos(pdf("cobertura"), null, "main", "develop"));
+                datos(pdf("cobertura"), "main", "develop"));
 
         assertThat(autorizacionService.ramaCubierta(proyecto.getId(), "main", HOY)).isTrue();
         assertThat(autorizacionService.ramaCubierta(proyecto.getId(), "feature", HOY)).isFalse();
@@ -289,10 +309,10 @@ class AutorizacionesIntegrationTest {
 
     @Test
     void endpointsRespondenConLosCodigosEsperados() throws Exception {
-        Proyecto proyecto = proyecto("API");
         Desarrollador propietario = usuario("api@example.com");
+        Proyecto proyecto = proyecto("API", propietario);
         Desarrollador revisor = usuario("apirevisor@example.com");
-        proyecto.getRevisores().add(revisor);
+        proyecto.agregarRevisor(revisor);
         proyectoRepository.saveAndFlush(proyecto);
         String token = token("api@example.com");
         String tokenRevisor = token("apirevisor@example.com");
@@ -305,10 +325,14 @@ class AutorizacionesIntegrationTest {
         mockMvc.perform(multipart("/api/proyectos/{id}/autorizaciones", proyecto.getId())
                         .file(archivo)
                         .param("ramas", "main")
-                        .param("fecha", HOY.toString())
+                        .param("fecha", "2020-01-01")
+                        .param("hashSha256", "0000000000000000000000000000000000000000000000000000000000000000")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.estado").value("ACTIVA"))
+                .andExpect(jsonPath("$.fecha").value(HOY.toString()))
+                .andExpect(jsonPath("$.fechaVencimiento").value(HOY.plusMonths(3).toString()))
+                .andExpect(jsonPath("$.hashSha256").value(Pdf.sha256Hex(pdf("api"))))
                 .andExpect(jsonPath("$.ramas[0]").value("main"));
 
         Long autorizacionId = autorizacionService.listar(proyecto.getId(), propietario.getId()).get(0).id();
@@ -359,11 +383,14 @@ class AutorizacionesIntegrationTest {
     }
 
     @Test
-    void elListadoDeProyectosIncluyeRolYProyectosDisponibles() throws Exception {
+    void elListadoDeProyectosSoloIncluyePropiosYComoRevisor() throws Exception {
         Desarrollador usuario = usuario("listado@example.com");
-        Proyecto propio = proyecto("Propio");
-        propio.setPropietario(usuario);
-        proyectoRepository.saveAndFlush(propio);
+        Desarrollador otro = usuario("listado-otro@example.com");
+        Proyecto propio = proyecto("Propio", usuario);
+        Proyecto ajeno = proyecto("Ajeno", otro);
+        Proyecto compartido = proyecto("Compartido", otro);
+        compartido.agregarRevisor(usuario);
+        proyectoRepository.saveAllAndFlush(List.of(propio, ajeno, compartido));
         String token = token("listado@example.com");
 
         JsonNode cuerpo = objectMapper.readTree(mockMvc.perform(get("/api/proyectos")
@@ -371,17 +398,19 @@ class AutorizacionesIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
 
-        assertThat(cuerpo.findValuesAsText("rolActual")).contains("PROPIETARIO", "DISPONIBLE");
-        assertThat(cuerpo.findValuesAsText("nombre")).contains("Propio");
+        assertThat(cuerpo.findValuesAsText("rolActual")).contains("PROPIETARIO", "REVISOR");
+        assertThat(cuerpo.findValuesAsText("rolActual")).doesNotContain("DISPONIBLE");
+        assertThat(cuerpo.findValuesAsText("nombre")).contains("Propio", "Compartido");
+        assertThat(cuerpo.findValuesAsText("nombre")).doesNotContain("Ajeno");
     }
 
     private Desarrollador usuario(String correo) {
         return authService.registrar(new RegistroRequest("Usuario " + correo, correo, "Secreta123"));
     }
 
-    private Proyecto proyecto(String nombre) {
+    private Proyecto proyecto(String nombre, Desarrollador propietario) {
         return proyectoRepository.save(new Proyecto(nombre,
-                "https://example.com/" + nombre.replace(' ', '-'), "Java"));
+                "https://example.com/" + nombre.replace(' ', '-'), "Java", propietario));
     }
 
     private String token(String correo) {
@@ -392,9 +421,9 @@ class AutorizacionesIntegrationTest {
         return ("%PDF-1.4\n" + marca + "\n%%EOF").getBytes(StandardCharsets.US_ASCII);
     }
 
-    private DatosAutorizacion datos(byte[] contenido, String hash, String... ramas) {
+    private DatosAutorizacion datos(byte[] contenido, String... ramas) {
         return new DatosAutorizacion(
                 new DocumentoPdf(contenido, "autorizacion.pdf", "application/pdf"),
-                HOY, List.of(ramas), hash);
+                List.of(ramas));
     }
 }

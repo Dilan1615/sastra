@@ -62,12 +62,7 @@ public class AutorizacionService {
         DocumentoVerificado documento = verificarDocumento(datos);
         verificarSolape(proyectoId, ramas, hoy);
 
-        if (proyecto.getPropietario() == null) {
-            proyecto.setPropietario(usuario);
-        }
-
-        LocalDate fecha = datos.fecha() == null ? hoy : datos.fecha();
-        Autorizacion autorizacion = new Autorizacion(proyecto, usuario, fecha, fecha.plusMonths(3),
+        Autorizacion autorizacion = new Autorizacion(proyecto, usuario, hoy, hoy.plusMonths(3),
                 documento.contenido(), documento.hash());
         autorizacionRepository.save(autorizacion);
         guardarRamas(autorizacion, proyectoId, ramas);
@@ -84,12 +79,21 @@ public class AutorizacionService {
         acceso.exigirGestion(proyecto, usuarioId);
         Autorizacion anterior = autorizacionRepository.findByIdAndProyectoId(autorizacionId, proyectoId)
                 .orElseThrow(() -> ApiException.notFound("La autorización no existe en este proyecto"));
-        if (anterior.getEstado() != EstadoAutorizacion.ACTIVA) {
-            throw ApiException.conflict("Solo se puede renovar una autorización ACTIVA");
+        LocalDate hoy = LocalDate.now(clock);
+        if (anterior.getEstado() != EstadoAutorizacion.ACTIVA || anterior.estaVencida(hoy)) {
+            throw ApiException.conflict(
+                    "Solo se puede renovar una autorización ACTIVA; registre una autorización nueva");
         }
 
-        LocalDate hoy = LocalDate.now(clock);
         List<String> ramas = normalizarRamas(datos.ramas());
+        List<String> ramasAnteriores = ramaRepository
+                .findByAutorizacionIdOrderByRama(anterior.getId()).stream()
+                .map(AutorizacionRama::getRama)
+                .toList();
+        if (!Set.copyOf(ramas).equals(Set.copyOf(ramasAnteriores))) {
+            throw ApiException.badRequest(
+                    "La renovación debe conservar exactamente las mismas ramas");
+        }
         DocumentoVerificado documento = verificarDocumento(datos);
 
         anterior.renovar();
@@ -97,9 +101,8 @@ public class AutorizacionService {
         ramaRepository.flush();
         verificarSolape(proyectoId, ramas, hoy);
 
-        LocalDate fecha = datos.fecha() == null ? hoy : datos.fecha();
-        Autorizacion nueva = new Autorizacion(proyecto, desarrollador(usuarioId), fecha,
-                fecha.plusMonths(3), documento.contenido(), documento.hash());
+        Autorizacion nueva = new Autorizacion(proyecto, desarrollador(usuarioId), hoy,
+                hoy.plusMonths(3), documento.contenido(), documento.hash());
         autorizacionRepository.save(nueva);
         guardarRamas(nueva, proyectoId, ramas);
 
@@ -236,10 +239,6 @@ public class AutorizacionService {
             throw ApiException.badRequest("El documento no tiene una firma PDF válida");
         }
         String hash = Pdf.sha256Hex(contenido);
-        if (datos.hashDeclarado() != null && !datos.hashDeclarado().isBlank()
-                && !datos.hashDeclarado().trim().equalsIgnoreCase(hash)) {
-            throw ApiException.badRequest("El hash SHA-256 no coincide con el documento");
-        }
         return new DocumentoVerificado(contenido, hash);
     }
 

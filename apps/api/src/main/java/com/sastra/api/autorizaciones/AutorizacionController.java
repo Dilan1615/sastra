@@ -3,9 +3,7 @@ package com.sastra.api.autorizaciones;
 import com.sastra.api.error.ApiException;
 import com.sastra.api.security.UsuarioActual;
 import java.io.IOException;
-import java.time.LocalDate;
 import java.util.List;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -49,12 +47,9 @@ public class AutorizacionController {
     public AutorizacionResponse registrar(
             @PathVariable Long proyectoId,
             @RequestParam("pdf") MultipartFile pdf,
-            @RequestParam(value = "fecha", required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam("ramas") List<String> ramas,
-            @RequestParam(value = "hashSha256", required = false) String hashSha256,
             Authentication authentication) {
-        DatosAutorizacion datos = new DatosAutorizacion(documento(pdf), fecha, ramas, hashSha256);
+        DatosAutorizacion datos = new DatosAutorizacion(documento(pdf), ramas);
         return autorizacionService.registrar(proyectoId, UsuarioActual.id(authentication), datos);
     }
 
@@ -63,12 +58,9 @@ public class AutorizacionController {
             @PathVariable Long proyectoId,
             @PathVariable Long autorizacionId,
             @RequestParam("pdf") MultipartFile pdf,
-            @RequestParam(value = "fecha", required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam("ramas") List<String> ramas,
-            @RequestParam(value = "hashSha256", required = false) String hashSha256,
             Authentication authentication) {
-        DatosAutorizacion datos = new DatosAutorizacion(documento(pdf), fecha, ramas, hashSha256);
+        DatosAutorizacion datos = new DatosAutorizacion(documento(pdf), ramas);
         return autorizacionService.renovar(proyectoId, autorizacionId,
                 UsuarioActual.id(authentication), datos);
     }

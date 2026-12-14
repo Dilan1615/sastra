@@ -12,13 +12,16 @@ public interface ProyectoRepository extends JpaRepository<Proyecto, Long> {
 
     @Query("""
             select distinct p from Proyecto p
-            left join p.revisores r
+            left join fetch p.revisores r
             where p.propietario.id = :usuarioId
                or r.id = :usuarioId
-               or p.propietario is null
             order by p.nombre
             """)
     List<Proyecto> findAccesibles(@Param("usuarioId") Long usuarioId);
+
+    boolean existsByUrlRepositorio(String urlRepositorio);
+
+    boolean existsByUrlRepositorioAndIdNot(String urlRepositorio, Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Proyecto p where p.id = :id")
