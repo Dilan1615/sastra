@@ -1,7 +1,8 @@
 # ADR 0003 — Revisión de hallazgos y CSV
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada, con reubicación propuesta en el ADR 0007
 - **Fecha:** 2026-12-04
+- **Actualización:** la asignación de revisores pasa de `hallazgos` a `proyectos` (ADR 0007, change `proyectos`); el acceso de lectura y clasificación se conserva.
 
 ## Contexto
 

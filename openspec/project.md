@@ -156,3 +156,11 @@ Opciones aún abiertas (marcadas con "/" u "o" arriba): plataforma CI/CD, Trivy 
 - Documentación y especificaciones en español.
 - Nombres de entidades y campos del dominio en español, tal como en el modelo de dominio (`docs/modelos/arquitectura.md`).
 - Diagramas Mermaid en `docs/modelos/arquitectura.md`: componentes, modelo de dominio y flujos.
+
+## 11. Estado de las changes
+
+- `autorizaciones` (archivada): autenticación JWT, proyectos accesibles, ciclo de autorizaciones con PDF/hash, job de vencimiento y SPA de login, registro, proyectos y autorizaciones.
+- `proyectos` (activa, ADR 0007): alta y edición de proyectos, propietario obligatorio desde la creación, URL única y revisores opcionales gestionados por el propietario.
+- `autorizaciones-ajustes` (activa, ADR 0008): fecha y vencimiento fijados por el servidor, renovación con exactamente las mismas ramas, hash calculado por el servidor y eliminación de `DISPONIBLE`.
+
+Las changes activas tienen el backend implementado y probado; el frontend y la verificación manual quedan pendientes. Mientras no se archiven, las specs de `openspec/specs/` y los diagramas de `docs/modelos/arquitectura.md` describen el estado previo; los deltas y el diseño de cada change describen el estado objetivo.

@@ -51,4 +51,59 @@
 | La etiqueta “Ramas cubiertas” coincidía con dos nodos accesibles | la lista usa `aria-label="Ramas seleccionadas"` |
 | Los tests acumulaban DOM entre casos | `cleanup` explícito en `src/test/setup.ts` |
 
+## 2026-12-13 — Cierre documental de changes activas
 
+| Error detectado | Corrección aplicada |
+|---|---|
+| `revisores-autorizaciones` seguía activa y contradecía a `proyectos` y `autorizaciones-ajustes` (revisores en `autorizaciones` vs. `proyectos`; fecha configurable vs. fecha del servidor) | change eliminada del árbol por decisión del ingeniero; quedan las dos changes coherentes |
+| `autorizaciones-ajustes` no tenía `design.md` ni `tasks.md` | se crearon con decisiones, alternativas, riesgos, migración y tareas verificables |
+| `proyectos` no tenía `design.md` ni `tasks.md` | se crearon, incluido el orden de la migración `V3__proyectos.sql` y la dependencia con `autorizaciones-ajustes` |
+| El delta de `autorizaciones-ajustes` omitía los escenarios “Documento faltante o alterado” y “Hash inválido” de la spec vigente | se conservaron esos escenarios y se adaptó su redacción al hash calculado por el servidor; `openspec validate --strict` pasa |
+| Las changes referenciaban ADR 0007 y 0008 inexistentes | se crearon ambos ADR y se enlazaron desde los ADR 0002, 0003 y 0004 |
+| El `README.md` validaba la change archivada `autorizaciones` | se actualizó con las changes activas, su orden y los comandos vigentes |
+| No había registro del cierre documental | se agregó esta entrada y la correspondiente en `docs/ia/prompts.md` |
+
+**Nota:** no se modificó código de `apps/`; las tareas de implementación quedan pendientes en cada `tasks.md`.
+
+## 2026-12-13 — Implementación del backend de las changes activas
+
+| Error detectado | Corrección aplicada |
+|---|---|
+| `Proyecto` permitía propietario nulo y la primera autorización lo asignaba | constructor con propietario obligatorio, `@JoinColumn(nullable = false)` y backfill en `V3__proyectos.sql` |
+| `RolProyecto.DISPONIBLE` y `findAccesibles` incluían proyectos sin propietario | se eliminó el rol, la condición `p.propietario is null` y la reclamación implícita |
+| `AutorizacionController` aceptaba `fecha` y `hashSha256` del cliente | se quitaron del contrato; el servidor usa `LocalDate.now(clock)` con `Clock.systemUTC()` y calcula el hash |
+| `renovar` aceptaba cualquier conjunto de ramas y liberaba las anteriores antes de validar | se comparan las ramas normalizadas con las persistidas antes de modificar la autorización; si difieren, `400` y la anterior sigue `ACTIVA` |
+| No existían endpoints de alta, edición ni revisores | se agregaron `ProyectoRequest`, `RevisorRequest`, `RevisorResponse`, los métodos de `ProyectoService` y las rutas de `ProyectoController` |
+| El seed creaba un proyecto sin propietario | solo corre con `app.seed-demo=true`, usa la primera cuenta activa y avisa si no hay ninguna; el valor por defecto pasó a `false` |
+| Las pruebas asumían el comportamiento anterior (`DISPONIBLE`, fecha/hash del cliente, propietario asignado al registrar) | se actualizaron las pruebas de autorizaciones y se agregaron `ProyectosIntegrationTest` y `ProyectosConcurrentesTest`; 31 pruebas en verde |
+| La migración podía fallar sin un mensaje claro por proyectos huérfanos o URLs duplicadas | `V3__proyectos.sql` verifica ambas condiciones y aborta con un mensaje explícito antes de aplicar las restricciones |
+
+## 2026-12-13 — Frontend de las changes activas
+
+| Error detectado | Corrección aplicada |
+|---|---|
+| `types.ts` aún tipaba `DISPONIBLE` y `Proyecto` no incluía `revisores` | se ajustó `RolProyecto`, `Revisor`, `ProyectoRequest` y `Proyecto.revisores` |
+| El formulario pedía fecha y hash que el servidor ya ignora | se quitaron los campos y se reemplazaron por una ficha de “Vigencia e integridad” calculada por el servidor |
+| La renovación permitía cambiar las ramas y el backend responde `400` | el formulario recibe `ramasBloqueadas`, muestra las ramas como chips y las envía igualmente en el `FormData` |
+| La baja de un revisor se ejecutaba sin confirmación | confirmación en línea por revisor, con `Cancelar` y estado de envío |
+| El modal no movía el foco ni bloqueaba el desplazamiento de fondo | foco al primer control, restauración al cerrar, bloqueo de scroll y animación de entrada con `prefers-reduced-motion` |
+| Los tests de proyectos encontraban “Juan Pérez” dos veces (barra lateral y firma) | la aserción usa `getAllByText` para el revisor |
+| La familia IBM Plex no se cargaba y caía al tipo del sistema | se añadieron las hojas de Google Fonts en `index.html` con respaldo al sistema |
+
+## 2026-12-13 — Coherencia de autorizaciones (diagnóstico)
+
+Esta entrada registra hallazgos detectados al comparar spec vigente, delta `autorizaciones-ajustes`,
+ADR 0002/0004/0007/0008 y código. **No se aplicaron correcciones**: cada propuesta requiere una change
+de OpenSpec.
+
+| Hallazgo | Corrección propuesta | Estado |
+|---|---|---|
+| La spec pide el hash como dato del registro; el servidor lo calcula (ADR 0008) | reformular el requisito y retirar el escenario de comparación | resuelto en el delta pendiente |
+| La spec asigna propietario en la primera autorización; el proyecto ya lo exige (ADR 0007/0008) | eliminar la asignación implícita | resuelto en el delta pendiente |
+| La spec no fija fecha, límites de ramas ni tamaño del PDF que el código aplica | declarar fecha UTC, límites de ramas y referenciar el ADR 0004 | parcial (tamaño solo en ADR) |
+| El perdedor de un registro concurrente recibe un 409 genérico sin la rama | nombrar la rama desde la violación del índice único o reintentar el solape | abierto |
+| Una autorización vencida no marcada puede revocarse y quedar `REVOCADA` | evaluar `estaVencida` antes de revocar | abierto |
+| No hay prueba de coincidencia exacta de ramas (`refs/heads/`, mayúsculas) ni consumidor de cobertura | agregar prueba y completar en `ejecuciones` | pendiente |
+| `project.md` dice «firmada digitalmente»; el código solo valida la cabecera `%PDF-` | decidir el alcance de la firma digital y ajustar el texto o el código | abierto |
+| El ADR 0004 conserva la comparación de hash del cliente que deroga el ADR 0008 | eliminar o marcar la viñeta como reemplazada | abierto |
+| El delta y los ADR 0007/0008 siguen sin archivar/aceptar; la spec publicada no refleja el código | archivar las changes y aceptar el ADR 0008 | abierto |

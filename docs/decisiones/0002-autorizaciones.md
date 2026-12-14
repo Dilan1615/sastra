@@ -1,7 +1,8 @@
 # ADR 0002 — Autorizaciones, vigencia y alcance por ramas
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada, con ajustes propuestos en el ADR 0008
 - **Fecha:** 2026-12-04
+- **Actualización:** la fecha y el vencimiento pasan a fijarse en el servidor y la renovación exige exactamente las mismas ramas (ADR 0008, change `autorizaciones-ajustes`).
 
 ## Contexto
 

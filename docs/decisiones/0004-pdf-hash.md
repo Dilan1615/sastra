@@ -1,7 +1,8 @@
 # ADR 0004 — PDF firmado y hash SHA-256 en PostgreSQL
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada, con ajustes propuestos en el ADR 0008
 - **Fecha:** 2026-12-13
+- **Actualización:** el cliente deja de enviar el hash; el servidor lo calcula al registrar o renovar (ADR 0008, change `autorizaciones-ajustes`).
 
 ## Contexto
 

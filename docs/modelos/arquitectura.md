@@ -2,6 +2,8 @@
 
 Este documento es la referencia visual del dominio y de la arquitectura lógica descrita en `openspec/project.md`. Las reglas normativas están en `openspec/specs/<capacidad>/spec.md`; este modelo debe mantenerse alineado con ellas.
 
+Las vistas MDA (CIM, PIM y PSM) de la capacidad de autorizaciones están en `docs/modelos/mda-autorizaciones.md`; el `classDiagram` de la sección 2 es el PIM de referencia para el resto de capacidades.
+
 ## 1. Vista de componentes
 
 ```mermaid
@@ -312,3 +314,11 @@ sequenceDiagram
         App-->>User: CSV con propietario, revisor y clasificación
     end
 ```
+
+## 4. Cambios planificados (changes activas)
+
+Los diagramas anteriores describen el estado previo a las changes activas. El backend de ambas ya está implementado; las specs principales se sincronizan y los diagramas se actualizan al archivarlas.
+
+- **`proyectos` (ADR 0007):** el propietario es obligatorio desde la creación, `urlRepositorio` es única, se elimina `RolProyecto.DISPONIBLE` y la reclamación implícita, y la asignación de revisores se gestiona en `proyectos` (lista, alta por correo exacto y baja) en lugar de `hallazgos`.
+- **`autorizaciones-ajustes` (ADR 0008):** la fecha y el vencimiento se fijan en el servidor, la renovación exige exactamente las mismas ramas, el hash SHA-256 lo calcula el servidor y el propietario debe existir antes de registrar (depende de `proyectos`).
+- **Orden:** `proyectos` y luego `autorizaciones-ajustes`; ambas pueden desplegarse en la misma release.
