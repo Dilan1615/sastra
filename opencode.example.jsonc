@@ -1,0 +1,30 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Plantilla de configuración local. Copia este archivo como opencode.json
+  // y exporta las claves en tu shell antes de abrir OpenCode:
+  //
+  //   export CONTEXT7_API_KEY="..."
+  //   export STITCH_API_KEY="..."
+  //
+  // opencode.json está en .gitignore: no subas claves al repositorio.
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:CONTEXT7_API_KEY}"
+        }
+      },
+      "stitch": {
+        "type": "remote",
+        "url": "https://stitch.googleapis.com/mcp",
+        "oauth": false,
+        "headers": {
+          "X-Goog-Api-Key": "{env:STITCH_API_KEY}"
+        }
+      }
+    }
+  }
+}
