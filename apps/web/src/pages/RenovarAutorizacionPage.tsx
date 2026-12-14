@@ -77,8 +77,8 @@ export function RenovarAutorizacionPage() {
         <div>
           <h1>Renovar autorización</h1>
           <p className="subtitulo">
-            Crea una nueva autorización ACTIVA y marca AUT-{autorizacion.id} como RENOVADA. Se conserva
-            la trazabilidad.
+            Crea una nueva autorización ACTIVA y marca AUT-{autorizacion.id} como RENOVADA. Conserva
+            las mismas ramas y sube un PDF firmado nuevo; la trazabilidad se mantiene.
           </p>
         </div>
       </header>
@@ -92,13 +92,14 @@ export function RenovarAutorizacionPage() {
           <EstadoBadge estado={autorizacion.estado} fechaVencimiento={autorizacion.fechaVencimiento} />
         </div>
         <p style={{ marginTop: 6 }}>
-          La autorización anterior pasará a <strong>RENOVADA</strong>. Se exige un nuevo PDF firmado y un
-          nuevo hash.
+          La autorización anterior pasará a <strong>RENOVADA</strong>. Las ramas quedan bloqueadas, el
+          periodo empieza en la fecha del servidor y el hash se calcula al guardar el nuevo PDF.
         </p>
       </div>
 
       <FormularioAutorizacion
         ramasIniciales={autorizacion.ramas}
+        ramasBloqueadas
         etiquetaBoton="Renovar autorización"
         onCancelar={() => navegar(`/proyectos/${idProyecto}/autorizaciones/${autorizacion.id}`)}
         onGuardar={async (datos) => {

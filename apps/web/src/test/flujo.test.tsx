@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RutasApp } from '../App'
 import { setAccessToken } from '../api/client'
-import type { Autorizacion, Proyecto, TokenResponse, Usuario } from '../api/types'
+import type { Autorizacion, Proyecto, Revisor, TokenResponse, Usuario } from '../api/types'
 import { SesionProvider } from '../session/SesionContext'
 
 const usuario: Usuario = {
@@ -29,6 +29,12 @@ function fechaEnDias(dias: number): string {
   return fecha.toISOString().slice(0, 10)
 }
 
+const revisor: Revisor = {
+  id: 2,
+  nombre: 'Juan Pérez',
+  correo: 'juan@example.com',
+}
+
 const proyecto: Proyecto = {
   id: 1,
   nombre: 'API Pagos',
@@ -39,6 +45,7 @@ const proyecto: Proyecto = {
   rolActual: 'PROPIETARIO',
   puedeGestionar: true,
   autorizaciones: 1,
+  revisores: [],
 }
 
 const autorizacion: Autorizacion = {
@@ -188,6 +195,146 @@ describe('autenticación en la interfaz', () => {
   })
 })
 
+describe('proyectos en la interfaz', () => {
+  it('registra un proyecto y lo muestra como propietario', async () => {
+    conSesion()
+    const creado: Proyecto = {
+      ...proyecto,
+      id: 2,
+      nombre: 'Portal Clientes',
+      urlRepositorio: 'https://github.com/org/portal-clientes',
+      tecnologia: 'Kotlin',
+      autorizaciones: 0,
+    }
+    servidor.use(
+      http.get('/api/proyectos', () => HttpResponse.json([])),
+      http.post('/api/proyectos', () => HttpResponse.json(creado, { status: 201 })),
+    )
+    const usuarioEvento = userEvent.setup()
+    renderizar('/proyectos')
+
+    const [abrir] = await screen.findAllByRole('button', { name: 'Registrar proyecto' })
+    await usuarioEvento.click(abrir)
+    const dialogo = screen.getByRole('dialog', { name: 'Registrar proyecto' })
+    await usuarioEvento.type(within(dialogo).getByLabelText('Nombre'), 'Portal Clientes')
+    await usuarioEvento.type(
+      within(dialogo).getByLabelText('URL del repositorio'),
+      'https://github.com/org/portal-clientes',
+    )
+    await usuarioEvento.type(within(dialogo).getByLabelText('Tecnología'), 'Kotlin')
+    await usuarioEvento.click(within(dialogo).getByRole('button', { name: 'Crear proyecto' }))
+
+    expect(await screen.findByText('Portal Clientes')).toBeInTheDocument()
+    expect(screen.getByText('Propietario: María Ríos')).toBeInTheDocument()
+    expect(screen.getByText(/quedó registrado a tu nombre/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('rechaza una URL duplicada y conserva los datos', async () => {
+    conSesion()
+    servidor.use(
+      http.post('/api/proyectos', () =>
+        HttpResponse.json(
+          { detail: 'Ya existe un proyecto con esa URL de repositorio' },
+          { status: 409 },
+        ),
+      ),
+    )
+    const usuarioEvento = userEvent.setup()
+    renderizar('/proyectos')
+
+    await usuarioEvento.click(await screen.findByRole('button', { name: 'Registrar proyecto' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Registrar proyecto' })
+    await usuarioEvento.type(within(dialogo).getByLabelText('Nombre'), 'Duplicado')
+    await usuarioEvento.type(
+      within(dialogo).getByLabelText('URL del repositorio'),
+      'https://github.com/org/api-pagos',
+    )
+    await usuarioEvento.type(within(dialogo).getByLabelText('Tecnología'), 'Java')
+    await usuarioEvento.click(within(dialogo).getByRole('button', { name: 'Crear proyecto' }))
+
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent(
+      'Ya existe un proyecto con esa URL de repositorio',
+    )
+    expect(within(dialogo).getByLabelText('Nombre')).toHaveValue('Duplicado')
+  })
+
+  it('edita los datos del proyecto desde su ficha', async () => {
+    conSesion()
+    const actualizado: Proyecto = { ...proyecto, nombre: 'API Pagos v2', tecnologia: 'Kotlin' }
+    servidor.use(
+      http.put('/api/proyectos/1', () => HttpResponse.json(actualizado)),
+    )
+    const usuarioEvento = userEvent.setup()
+    renderizar('/proyectos')
+
+    await usuarioEvento.click(await screen.findByRole('button', { name: 'Editar' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Editar proyecto' })
+    const nombre = within(dialogo).getByLabelText('Nombre')
+    expect(nombre).toHaveValue('API Pagos')
+    await usuarioEvento.clear(nombre)
+    await usuarioEvento.type(nombre, 'API Pagos v2')
+    await usuarioEvento.click(within(dialogo).getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(await screen.findByText('API Pagos v2')).toBeInTheDocument()
+    expect(screen.getByText('Kotlin')).toBeInTheDocument()
+    expect(screen.getByText(/datos del proyecto se actualizaron/)).toBeInTheDocument()
+  })
+
+  it('asigna y quita revisores con confirmación', async () => {
+    conSesion()
+    servidor.use(
+      http.post('/api/proyectos/1/revisores', () => HttpResponse.json(revisor, { status: 201 })),
+      http.delete('/api/proyectos/1/revisores/2', () => new HttpResponse(null, { status: 204 })),
+    )
+    const usuarioEvento = userEvent.setup()
+    renderizar('/proyectos')
+
+    await usuarioEvento.click(await screen.findByRole('button', { name: 'Revisores (0)' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Revisores del proyecto' })
+    await usuarioEvento.type(within(dialogo).getByLabelText('Correo de la cuenta'), revisor.correo)
+    await usuarioEvento.click(within(dialogo).getByRole('button', { name: 'Asignar revisor' }))
+
+    expect(await within(dialogo).findByText('Juan Pérez')).toBeInTheDocument()
+    expect(within(dialogo).getByText('juan@example.com')).toBeInTheDocument()
+
+    await usuarioEvento.click(within(dialogo).getByRole('button', { name: 'Quitar' }))
+    const confirmacion = within(dialogo).getByRole('group', {
+      name: 'Confirmar baja de Juan Pérez',
+    })
+    expect(confirmacion).toHaveTextContent('¿Quitar el acceso?')
+    await usuarioEvento.click(within(confirmacion).getByRole('button', { name: 'Quitar' }))
+
+    expect(await within(dialogo).findByText(/Sin revisores/)).toBeInTheDocument()
+  })
+
+  it('muestra el proyecto al revisor sin acciones de gestión', async () => {
+    servidor.use(
+      http.post('/api/auth/refresh', () =>
+        HttpResponse.json({ ...sesion, usuario: { ...usuario, id: 2, nombre: 'Juan Pérez' } }),
+      ),
+      http.get('/api/proyectos', () =>
+        HttpResponse.json([
+          {
+            ...proyecto,
+            rolActual: 'REVISOR',
+            puedeGestionar: false,
+            revisores: [revisor],
+          },
+        ]),
+      ),
+    )
+    renderizar('/proyectos')
+
+    expect(await screen.findByText('API Pagos')).toBeInTheDocument()
+    expect(screen.getByText('Revisor')).toBeInTheDocument()
+    expect(screen.getAllByText('Juan Pérez').length).toBeGreaterThan(1)
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Revisores/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Registrar proyecto' })).toBeInTheDocument()
+  })
+})
+
 describe('autorizaciones en la interfaz', () => {
   it('lista las autorizaciones con estado, ramas y hash', async () => {
     conSesion()
@@ -218,6 +365,7 @@ describe('autorizaciones en la interfaz', () => {
           propietarioNombre: 'María Ríos',
           rolActual: 'REVISOR',
           puedeGestionar: false,
+          revisores: [revisor],
         }),
       ),
       http.get('/api/proyectos/1/autorizaciones', () =>
@@ -231,6 +379,20 @@ describe('autorizaciones en la interfaz', () => {
     expect(screen.queryByText('Registrar autorización')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Revocar' })).not.toBeInTheDocument()
     expect(screen.queryByText('Renovar')).not.toBeInTheDocument()
+  })
+
+  it('no pide fecha ni hash: los calcula el servidor', async () => {
+    conSesion()
+    servidor.use(
+      http.get('/api/proyectos/1', () => HttpResponse.json(proyecto)),
+    )
+    renderizar('/proyectos/1/autorizaciones/registrar')
+
+    expect(await screen.findByLabelText('Archivo PDF firmado')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Fecha de autorización')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Hash SHA-256')).not.toBeInTheDocument()
+    expect(screen.getByText(/La fija el servidor/)).toBeInTheDocument()
+    expect(screen.getByText(/Se calcula al guardar el PDF/)).toBeInTheDocument()
   })
 
   it('registra una autorización con PDF y ramas', async () => {
@@ -252,6 +414,31 @@ describe('autorizaciones en la interfaz', () => {
     await usuarioEvento.click(screen.getByRole('button', { name: 'Registrar autorización' }))
 
     expect(await screen.findByRole('heading', { name: 'AUT-14' })).toBeInTheDocument()
+  })
+
+  it('mantiene las ramas bloqueadas al renovar', async () => {
+    conSesion()
+    const renovada: Autorizacion = { ...autorizacion, id: 15 }
+    servidor.use(
+      http.get('/api/proyectos/1', () => HttpResponse.json(proyecto)),
+      http.get('/api/proyectos/1/autorizaciones/14', () => HttpResponse.json(autorizacion)),
+      http.get('/api/proyectos/1/autorizaciones/15', () => HttpResponse.json(renovada)),
+    )
+    simularEnvio('/api/proyectos/1/autorizaciones/14/renovar', 200, renovada)
+    const usuarioEvento = userEvent.setup()
+    renderizar('/proyectos/1/autorizaciones/14/renovar')
+
+    expect(await screen.findByText(/La renovación conserva exactamente estas ramas/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Ramas cubiertas')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Añadir rama' })).not.toBeInTheDocument()
+
+    const archivo = new File(['%PDF-1.4\nrenovacion\n%%EOF'], 'renovacion.pdf', {
+      type: 'application/pdf',
+    })
+    await usuarioEvento.upload(screen.getByLabelText('Archivo PDF firmado'), archivo)
+    await usuarioEvento.click(screen.getByRole('button', { name: 'Renovar autorización' }))
+
+    expect(await screen.findByRole('heading', { name: 'AUT-15' })).toBeInTheDocument()
   })
 
   it('muestra el conflicto cuando una rama ya está cubierta', async () => {

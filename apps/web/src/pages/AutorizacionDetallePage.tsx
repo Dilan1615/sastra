@@ -170,7 +170,21 @@ export function AutorizacionDetallePage() {
           <dt>Responsable</dt>
           <dd>{autorizacion.registradaPor}</dd>
           <dt>Propietario del proyecto</dt>
-          <dd>{proyecto?.propietarioNombre ?? 'Sin asignar'}</dd>
+          <dd>{proyecto?.propietarioNombre ?? `#${idProyecto}`}</dd>
+          <dt>Revisores</dt>
+          <dd>
+            {proyecto && proyecto.revisores.length > 0 ? (
+              <ul className="chips">
+                {proyecto.revisores.map((revisor) => (
+                  <li key={revisor.id} className="chip" title={revisor.correo}>
+                    {revisor.nombre}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <span className="firma-vacia">Sin revisores</span>
+            )}
+          </dd>
         </dl>
       </section>
 
@@ -188,6 +202,8 @@ export function AutorizacionDetallePage() {
           </dd>
           <dt>Hash SHA-256</dt>
           <dd className="hash">{autorizacion.hashSha256}</dd>
+          <dt>Origen</dt>
+          <dd>Hash calculado por el servidor al guardar el PDF firmado.</dd>
           <dt>Verificación</dt>
           <dd>El hash se recalcula al descargar y se compara con el documento almacenado.</dd>
           <dt>Registrada</dt>

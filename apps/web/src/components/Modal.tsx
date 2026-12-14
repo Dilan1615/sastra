@@ -1,4 +1,4 @@
-import { useEffect, useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 interface ModalProps {
   titulo: string
@@ -9,6 +9,24 @@ interface ModalProps {
 
 export function Modal({ titulo, children, abierto, onCerrar }: ModalProps) {
   const id = useId()
+  const contenedor = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!abierto) {
+      return
+    }
+    const anterior = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const foco = contenedor.current?.querySelector<HTMLElement>(
+      'input:not([type="hidden"]), select, textarea, button',
+    )
+    foco?.focus()
+    const desborde = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = desborde
+      anterior?.focus()
+    }
+  }, [abierto])
 
   useEffect(() => {
     if (!abierto) {
@@ -28,8 +46,11 @@ export function Modal({ titulo, children, abierto, onCerrar }: ModalProps) {
   }
 
   return (
-    <div className="modal-fondo" onMouseDown={(evento) => evento.target === evento.currentTarget && onCerrar()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={id}>
+    <div
+      className="modal-fondo"
+      onMouseDown={(evento) => evento.target === evento.currentTarget && onCerrar()}
+    >
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={id} ref={contenedor}>
         <h2 id={id}>{titulo}</h2>
         {children}
       </div>

@@ -72,8 +72,8 @@ export function RegistrarAutorizacionPage() {
         <div>
           <h1>Registrar autorización</h1>
           <p className="subtitulo">
-            Registra el PDF firmado y define la vigencia y las ramas cubiertas. La validación del
-            documento y el hash la realiza el sistema.
+            Registra el PDF firmado y define las ramas cubiertas. La fecha, el vencimiento y el hash
+            SHA-256 los calcula el servidor.
           </p>
         </div>
       </header>

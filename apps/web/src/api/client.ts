@@ -1,4 +1,12 @@
-import { ApiError, type Autorizacion, type ProblemDetail, type Proyecto, type TokenResponse } from './types'
+import {
+  ApiError,
+  type Autorizacion,
+  type ProblemDetail,
+  type Proyecto,
+  type ProyectoRequest,
+  type Revisor,
+  type TokenResponse,
+} from './types'
 
 const BASE = '/api'
 
@@ -109,6 +117,37 @@ export const api = {
 
   proyecto(proyectoId: number): Promise<Proyecto> {
     return solicitar<Proyecto>(`/proyectos/${proyectoId}`)
+  },
+
+  crearProyecto(datos: ProyectoRequest): Promise<Proyecto> {
+    return solicitar<Proyecto>('/proyectos', {
+      method: 'POST',
+      body: JSON.stringify(datos),
+    })
+  },
+
+  editarProyecto(proyectoId: number, datos: ProyectoRequest): Promise<Proyecto> {
+    return solicitar<Proyecto>(`/proyectos/${proyectoId}`, {
+      method: 'PUT',
+      body: JSON.stringify(datos),
+    })
+  },
+
+  revisores(proyectoId: number): Promise<Revisor[]> {
+    return solicitar<Revisor[]>(`/proyectos/${proyectoId}/revisores`)
+  },
+
+  agregarRevisor(proyectoId: number, correo: string): Promise<Revisor> {
+    return solicitar<Revisor>(`/proyectos/${proyectoId}/revisores`, {
+      method: 'POST',
+      body: JSON.stringify({ correo }),
+    })
+  },
+
+  quitarRevisor(proyectoId: number, desarrolladorId: number): Promise<void> {
+    return solicitar<void>(`/proyectos/${proyectoId}/revisores/${desarrolladorId}`, {
+      method: 'DELETE',
+    })
   },
 
   autorizaciones(proyectoId: number): Promise<Autorizacion[]> {

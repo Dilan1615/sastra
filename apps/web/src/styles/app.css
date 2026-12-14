@@ -339,6 +339,11 @@ textarea {
   color: var(--texto-suave);
 }
 
+.ayuda {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
 .campo input[type='text'],
 .campo input[type='email'],
 .campo input[type='password'],
@@ -445,6 +450,151 @@ table.tabla {
 .contador {
   font-size: 13px;
   color: var(--texto-suave);
+}
+
+/* Registro de proyectos --------------------------------------------------- */
+
+.tabla tbody tr:hover {
+  background: #fbfcfd;
+}
+
+.sello {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  padding: 3px 8px 2px;
+  transform: rotate(-2deg);
+  white-space: nowrap;
+}
+
+.sello-propietario {
+  color: var(--accion-oscura);
+  background: var(--accion-suave);
+  border-style: double;
+  border-width: 3px;
+}
+
+.sello-revisor {
+  color: #6b4e1f;
+  background: var(--por-vencer-fondo);
+  border-color: #b89355;
+}
+
+.firmas {
+  display: flex;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.firma {
+  font-size: 12px;
+  color: var(--texto-suave);
+  border-bottom: 1px dotted var(--borde-fuerte);
+  padding-bottom: 1px;
+}
+
+.firma-vacia {
+  font-size: 12px;
+  color: #8b94a1;
+  font-style: italic;
+}
+
+.campo.crecer {
+  flex: 1 1 240px;
+}
+
+.revisor-alta {
+  align-items: flex-end;
+}
+
+.revisor-alta .boton {
+  margin-bottom: 1px;
+}
+
+.revisor-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.revisor-cabecera h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.revisor-lista {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.revisor-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.revisor-item:last-child {
+  border-bottom: none;
+}
+
+.revisor-item strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.revisor-item .mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.confirmar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.datos-servidor {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.datos-servidor > div {
+  border-left: 2px solid var(--borde);
+  padding-left: 12px;
+}
+
+.datos-servidor dt {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.datos-servidor dd {
+  margin-top: 4px;
+  font-size: 13px;
 }
 
 /* Chips y estados -------------------------------------------------------- */
@@ -664,9 +814,23 @@ table.tabla {
   background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
-  max-width: 480px;
+  max-width: 560px;
   width: 100%;
   padding: 24px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  animation: aparecer-modal 140ms ease-out;
+}
+
+@keyframes aparecer-modal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .modal h2 {
@@ -766,6 +930,15 @@ table.tabla {
   .ficha dt {
     border-bottom: none;
     padding-bottom: 0;
+  }
+
+  .datos-servidor {
+    grid-template-columns: 1fr;
+  }
+
+  .revisor-item {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 

@@ -1,6 +1,6 @@
 export type EstadoAutorizacion = 'ACTIVA' | 'REVOCADA' | 'VENCIDA' | 'RENOVADA'
 
-export type RolProyecto = 'PROPIETARIO' | 'REVISOR' | 'DISPONIBLE'
+export type RolProyecto = 'PROPIETARIO' | 'REVISOR'
 
 export interface Usuario {
   id: number
@@ -16,16 +16,29 @@ export interface TokenResponse {
   usuario: Usuario
 }
 
+export interface Revisor {
+  id: number
+  nombre: string
+  correo: string
+}
+
 export interface Proyecto {
   id: number
   nombre: string
   urlRepositorio: string
   tecnologia: string
-  propietarioId: number | null
-  propietarioNombre: string | null
+  propietarioId: number
+  propietarioNombre: string
   rolActual: RolProyecto
   puedeGestionar: boolean
   autorizaciones: number
+  revisores: Revisor[]
+}
+
+export interface ProyectoRequest {
+  nombre: string
+  urlRepositorio: string
+  tecnologia: string
 }
 
 export interface Autorizacion {
